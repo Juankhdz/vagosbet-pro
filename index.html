@@ -648,7 +648,7 @@ function show(v){
   $('vTitle').textContent={players:'Inicio',card:'Tarjeta',vegas:'Apuestas',robin:'Cuentas',hist:'Historial',course:'Campos'}[v];
   views.forEach(x=>{$('v-'+x).hidden=x!==v});
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  if(v==='card')rCard(true);if(v==='vegas')rVegas();if(v==='robin')rRobin();if(v==='players')rPlayers();if(v==='hist')rHist();if(v==='course')rCourse();
+  if(v==='card')rCard(true);if(v==='vegas')rVegas();if(v==='robin')rRobin();if(v==='players')rPlayers();if(v==='hist'){cMsg='';hMsg='';rHist()}if(v==='course')rCourse();
   rHead();window.scrollTo(0,0);
 }
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
@@ -856,7 +856,7 @@ function reportsHTML(){
 function rHist(){
   const p=S.scores.some(r=>r.every(v=>v!=null))?roundPayload():null,changed=S.savedHash&&p&&S.savedHash!==hashStr(p.datos_json),pend=OUT.length;
   const hm=x=>{const d=new Date(x);return d.toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};
-  $('v-hist').innerHTML=`<details class="card" ${CONN.url&&CONN.clave&&!cMsg?'':'open'}><summary class="csum"><h2>Conexión con Google Sheets</h2><span class="small ${CONN.url&&CONN.clave?'tpos':'tneg'}">${CONN.url&&CONN.clave?'Configurada':'Sin configurar'}</span></summary>
+  $('v-hist').innerHTML=`<details class="card" ${cMsg?'open':''}><summary class="csum"><h2>Conexión con Google Sheets</h2><span class="small ${CONN.url&&CONN.clave?'tpos':'tneg'}">${CONN.url&&CONN.clave?'Configurada':'Sin configurar'}</span></summary>
   <label class="f">Enlace de la aplicación web (termina en /exec)<input id="cUrl" value="${esc(CONN.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
   <label class="f">Clave<input id="cKey" value="${esc(CONN.clave)}" autocomplete="off"></label>
   <button class="btn ghost" id="cTest">Probar conexión</button> <span class="small">${esc(cMsg)}</span></details>
