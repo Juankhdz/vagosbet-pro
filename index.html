@@ -502,8 +502,9 @@ const mmNet=p=>{const x=Math.round(+p.h||0);let f=0,k=0;for(let h=0;h<9;h++)f+=s
 const meLinked=()=>S.me>=0&&S.scores.some(r=>r[S.me]!=null);
 const mmMe=()=>{const m=S.mm.me;if(!meLinked())return m;const i=S.me,sc=S.scores;
   const sum=(a,b)=>{let t=0;for(let h=a;h<b;h++){if(sc[h][i]==null)return '';t+=sc[h][i]}return t};
-  let pt=0;for(let h=0;h<18;h++){const v=S.rb[h].p[i].pt;if(v==null){pt='';break}pt+=v}
-  return {h:S.players[i].h,g1:sum(0,9),g2:sum(9,18),pt,h9:sc[8][i]??'',h18:sc[17][i]??''}};
+  const g1=sum(0,9),g2=sum(9,18),hs=[...(g1!==''?[0,1,2,3,4,5,6,7,8]:[]),...(g2!==''?[9,10,11,12,13,14,15,16,17]:[])]; // putts de las vueltas completas (sirve para 9 hoyos)
+  let pt=hs.length?0:'';hs.forEach(h=>{const v=S.rb[h].p[i].pt;if(pt!==''){if(v==null)pt='';else pt+=v}});
+  return {h:S.players[i].h,g1,g2,pt,h9:sc[8][i]??'',h18:sc[17][i]??''}};
 const mmRes=r=>{const a=mmNet(mmMe()),b=mmNet(r);
   const res=CATS.map(([k,l])=>{const x=a[k],y=b[k];return {l,x,y,p:x==null||y==null?null:(x<y?1:x>y?-1:0)}});
   const pts=res.reduce((t,c)=>t+(c.p||0),0);return {res,pts,amt:pts*(+r.val||0)}};
@@ -512,12 +513,12 @@ const rname=(r,k)=>r.n||('Jugador '+(k+1));
 const mmPaidBtn=(r,k)=>{const a=mmRes(r).amt;if(!a)return '';const lab=a>0?'Me pagó':'Le pagué';return `<button class="paid ${r.paid?'on':''}" data-mmpaid="${k}" aria-pressed="${!!r.paid}">${r.paid?'✓ '+lab:'Marcar: '+lab.toLowerCase()}</button>`};
 const mmFields=(who,o,extra)=>`<div class="mmg">${extra}${[['h','Handicap'],['g1','1ra vuelta'],['g2','2da vuelta'],['pt','Putts'],['h9','Hoyo 9'],['h18','Hoyo 18']].map(([k,l])=>`<label>${l}<input type="number" inputmode="numeric" data-mm="${who}" data-k="${k}" value="${esc(o[k]??'')}" ${k==='h9'?`placeholder="par ${CC().par[8]}"`:k==='h18'?`placeholder="par ${CC().par[17]}"`:''}></label>`).join('')}</div>`;
 const mmResHTML=(r,k)=>{const R=mmRes(r),ok=R.res.some(c=>c.p!=null);
-  return `<table class="mmt"><thead><tr><th>Neto</th><th>Tú</th><th>${esc(rname(r,k))}</th><th></th></tr></thead><tbody>${R.res.map(c=>`<tr><td>${c.l}</td><td>${c.x??'–'}</td><td>${c.y??'–'}</td><td class="${c.p>0?'tpos':c.p<0?'tneg':'mute'}">${c.p==null?'':c.p>0?'Ganas':c.p<0?'Pierdes':'Empate'}</td></tr>`).join('')}</tbody></table>
+  return `<table class="mmt"><thead><tr><th>Neto</th><th>Tú</th><th>${esc(rname(r,k))}</th><th></th></tr></thead><tbody>${R.res.filter(c=>c.x!=null||c.y!=null).map(c=>`<tr><td>${c.l}</td><td>${c.x??'–'}</td><td>${c.y??'–'}</td><td class="${c.p>0?'tpos':c.p<0?'tneg':'mute'}">${c.p==null?'':c.p>0?'Ganas':c.p<0?'Pierdes':'Empate'}</td></tr>`).join('')}</tbody></table>
   <p class="foot">${ok?(R.pts===0?'Quedan a mano':`${R.pts>0?'Le ganas':'Pierdes'} ${Math.abs(R.pts)} ${Math.abs(R.pts)===1?'punto':'puntos'} · ${sgm(R.amt)}`):'<span class="mute">Faltan resultados</span>'}</p>`};
 function mmHTML(){
   if(!S.mm.on)return sec('mm','Mano a mano','Apagada','<p class="mute">El mano a mano está apagado. Actívalo en Inicio → Apuestas de hoy.</p>');
   const me=S.mm.me,lk=meLinked(),M=mmMe();
-  let html=`<p class="mute small">Tú contra cada jugador de tu lista en ${esc(CC().name)} · ${esc(TE().name)}. Seis puntos: 1ra vuelta, 2da vuelta y total netos, putts (gross), y hoyos 9 y 18 netos. Escribe los golpes gross; la app resta la ventaja de cada hoyo. Empate no suma.</p>
+  let html=`<p class="mute small">Tú contra cada jugador de tu lista en ${esc(CC().name)} · ${esc(TE().name)}. Seis puntos: 1ra vuelta, 2da vuelta y total netos, putts (gross), y hoyos 9 y 18 netos. En ronda de 9 hoyos se juegan 3: la vuelta, los putts y el último hoyo. Escribe los golpes gross; la app resta la ventaja de cada hoyo. Empate no suma.</p>
   <div class="mmc me"><h3>Tú${S.me>=0?' · '+esc(nm(S.me)):''}</h3>
   ${lk?`<p class="small" style="margin:6px 0 0">Tomados de la tarjeta: handicap ${esc(M.h||0)} · 1ra ${M.g1===''?'–':M.g1} · 2da ${M.g2===''?'–':M.g2} · putts ${M.pt===''?'–':M.pt} · H9 ${M.h9===''?'–':M.h9} · H18 ${M.h18===''?'–':M.h18}</p><p class="mute small" style="margin:4px 0 0">Cada vuelta cuenta cuando sus 9 hoyos están completos en la tarjeta.</p>`:`<p class="mute small" style="margin:6px 0 0">${S.me>=0?'Cuando anotes tus golpes en la Tarjeta se toman de allá; mientras tanto puedes escribirlos aquí.':'Escribe tus golpes gross.'}</p>${mmFields('me',me,'')}`}</div>`;
   S.mm.riv.forEach((r,k)=>{html+=`<div class="mmc"><div class="ch"><h3>${esc(rname(r,k))}</h3><button class="lnk" data-mmdel="${k}">Quitar</button></div>
@@ -786,9 +787,12 @@ function snapshot(){return JSON.stringify({v:1,cid:S.cid,tee:TE().id,players:S.p
 function roundPayload(){
   const m=totals(),rm=rtotals(),cm=ctotals(),tt=[0,1,2,3].map(i=>m[i]+rm[i]+cm[i]),me=S.me>=0?S.me:0,par=CC().par;
   const sum=(i,a,b)=>{let t=0;for(let h=a;h<b;h++){if(S.scores[h][i]==null)return '';t+=S.scores[h][i]}return t};
-  const players=[0,1,2,3].map(i=>{const hc=Math.round(+S.players[i].h||0),gi=sum(i,0,9),gv=sum(i,9,18),gt=gi===''||gv===''?'':gi+gv;
-    let st=0;for(let h=0;h<18;h++)st+=stH(hc,h);let pt=0;for(let h=0;h<18;h++){const v=S.rb[h].p[i].pt;if(v==null){pt='';break}pt+=v}
-    let bi=0,tp=0;for(let h=0;h<18;h++){const g=S.scores[h][i];if(g!=null&&g<+par[h])bi++;const v=S.rb[h].p[i].pt;if(v!=null&&v>=3)tp++}
+  // Cuenta solo las vueltas (9 hoyos) completas: sirve para rondas de 18 y de 9
+  const players=[0,1,2,3].map(i=>{const hc=Math.round(+S.players[i].h||0),gi=sum(i,0,9),gv=sum(i,9,18);
+    const holes=[...(gi!==''?[0,1,2,3,4,5,6,7,8]:[]),...(gv!==''?[9,10,11,12,13,14,15,16,17]:[])];
+    const gt=holes.length?(gi===''?0:gi)+(gv===''?0:gv):'';
+    let st=0,pt=0;holes.forEach(h=>{st+=stH(hc,h);const v=S.rb[h].p[i].pt;if(pt!==''){if(v==null)pt='';else pt+=v}});if(!holes.length)pt='';
+    let bi=0,tp=0;holes.forEach(h=>{const g=S.scores[h][i];if(g<+par[h])bi++;const v=S.rb[h].p[i].pt;if(v!=null&&v>=3)tp++});
     return {jugador:nm(i),es_yo:i===me,hcp:hc,gross_ida:gi,gross_vuelta:gv,gross_total:gt,neto_total:gt===''?'':gt-st,putts:pt,birdies:bi,tres_putts:tp,vegas:m[i],robin:rm[i],culebra:cm[i],total:tt[i]}});
   const pagos=payments(tt).map(([a,b,x])=>({paga:nm(a),recibe:nm(b),valor:x,pagado:!!S.paid[a+'>'+b]}));
   const mano=S.mm.on?S.mm.riv.map((r,k)=>{const R=mmRes(r);return {rival:rname(r,k),hcp:+r.h||0,puntos:R.pts,valor_punto:+r.val||0,monto:R.amt,pagado:!!r.paid,detalle:R.res.map(c=>c.l+': '+(c.p==null?'–':c.p>0?'gana':c.p<0?'pierde':'empate')).join(', ')}}):[];
@@ -824,13 +828,14 @@ function reportsHTML(){
   const yoById={};R.forEach(r=>yoById[String(r.id)]=key(r.yo));
   const fd=f=>{const p=String(f).slice(0,10).split('-');return p.length===3?`${+p[2]}/${+p[1]}/${p[0].slice(2)}`:esc(f)};
   // 1. Plata
+  const nine={};HIST.jugadores.forEach(j=>{if(yes(j.es_yo)&&((j.gross_ida!==''&&j.gross_ida!=null)!==(j.gross_vuelta!==''&&j.gross_vuelta!=null)))nine[String(j.id)]=1});
   const tot=R.reduce((t,r)=>t+nn(r.mi_total),0),by=[['Vegas','mi_vegas'],['Robin','mi_robin'],['Culebra','mi_culebra'],['Mano a mano','mi_mano_a_mano']].map(([l,k])=>[l,R.reduce((t,r)=>t+nn(r[k]),0)]);
   const camp={};R.forEach(r=>{const c=r.campo||'—';camp[c]=camp[c]||{n:0,t:0};camp[c].n++;camp[c].t+=nn(r.mi_total)});
   const mx=Math.max(1,...R.map(r=>Math.abs(nn(r.mi_total))));
   let acc=0;const accs=[...R].reverse().map(r=>acc+=nn(r.mi_total)).reverse();
   const plata=`<div class="grand"><div class="ch"><h2>Acumulado</h2><b class="num">${sgm(tot)}</b></div><p class="mute small" style="margin:2px 0 8px">${R.length} ${R.length===1?'ronda':'rondas'} · promedio ${sgm(Math.round(tot/R.length))} por ronda</p>${by.map(x=>`<div class="rl"><span>${x[0]}</span><span>${sgm(x[1])}</span></div>`).join('')}</div>
   <h3 style="margin-top:14px">Por campo</h3>${Object.entries(camp).sort((a,b)=>b[1].t-a[1].t).map(([c,v])=>`<div class="rl"><span>${esc(c)} <span class="mute small">· ${v.n}</span></span><span>${sgm(v.t)}</span></div>`).join('')}
-  <h3 style="margin-top:14px">Ronda por ronda</h3><div class="bars">${R.map((r,k)=>`<div class="r rr"><span class="nm">${fd(r.fecha)}<br><span class="mute small">${esc(r.campo)}</span></span><div class="bar"><i class="${nn(r.mi_total)<0?'neg':'pos'}" style="width:${Math.abs(nn(r.mi_total))/mx*50}%"></i></div><b class="num">${sgm(nn(r.mi_total))}<br><span class="mute small">acum. ${money(accs[k])}</span></b></div>`).join('')}</div>
+  <h3 style="margin-top:14px">Ronda por ronda</h3><div class="bars">${R.map((r,k)=>`<div class="r rr"><span class="nm">${fd(r.fecha)}<br><span class="mute small">${esc(r.campo)}${nine[String(r.id)]?' · 9 h':''}</span></span><div class="bar"><i class="${nn(r.mi_total)<0?'neg':'pos'}" style="width:${Math.abs(nn(r.mi_total))/mx*50}%"></i></div><b class="num">${sgm(nn(r.mi_total))}<br><span class="mute small">acum. ${money(accs[k])}</span></b></div>`).join('')}</div>
   <p class="mute small">Para borrar una ronda del historial: <select id="hDelSel"><option value="">elige…</option>${R.map(r=>`<option value="${esc(r.id)}">${fd(r.fecha)} · ${esc(r.campo)}</option>`).join('')}</select> <button class="lnk" id="hDel">Borrar</button></p>`;
   // 2. Balance con amigos
   const bal={},nmk={};const add=(n,f,v)=>{const k=key(n);if(!k)return;nmk[k]=nmk[k]||String(n).trim();bal[k]=bal[k]||{g:0,m:0};bal[k][f]+=v};
@@ -839,19 +844,22 @@ function reportsHTML(){
   const bl=Object.keys(bal).map(k=>[k,bal[k].g+bal[k].m]).sort((a,b)=>b[1]-a[1]);
   const balance=bl.length?bl.map(([k,t])=>`<div class="cr"><div class="ch"><b>${esc(nmk[k])}</b><b class="num big2">${sgm(t)}</b></div><div class="cd"><span>Grupo ${sgm(bal[k].g)}</span><span>Mano a mano ${sgm(bal[k].m)}</span></div></div>`).join('')+'<p class="mute small">Positivo: te ha pagado más de lo que le has pagado. Grupo cuenta los pagos de «Quién le paga a quién» donde estás tú.</p>':'<p class="mute">Aún no hay pagos ni mano a mano guardados.</p>';
   // 3. Estadísticas
-  const mine=HIST.jugadores.filter(j=>yes(j.es_yo)&&j.gross_total!==''&&j.gross_total!=null);
+  const has=v=>v!==''&&v!=null;
+  const holesOf=j=>(has(j.gross_ida)?9:0)+(has(j.gross_vuelta)?9:0);
+  const mineAll=HIST.jugadores.filter(j=>yes(j.es_yo)&&has(j.gross_total));
   const avg=(a,f)=>{const v=a.map(f).filter(x=>x!==''&&x!=null&&isFinite(+x)).map(Number);return v.length?(v.reduce((t,x)=>t+x,0)/v.length):null};
   const f1=x=>x==null?'–':x.toFixed(1).replace('.',',');
-  const best=mine.length?mine.reduce((b,j)=>nn(j.gross_total)<nn(b.gross_total)?j:b):null;
-  const bc={};mine.forEach(j=>{const c=j.campo||'—';(bc[c]=bc[c]||[]).push(j)});
-  const stats=mine.length?`<div class="sgrid">${[['Rondas',mine.length],['Gross',f1(avg(mine,j=>j.gross_total))],['Neto',f1(avg(mine,j=>j.neto_total))],['Putts',f1(avg(mine,j=>j.putts))],['Birdies',f1(avg(mine,j=>j.birdies))],['3 putts',f1(avg(mine,j=>j.tres_putts))]].map(([l,v])=>`<div class="sbox"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
-  <p class="mute small">Promedios por ronda de 18 hoyos completa. Mejor ronda: <b class="ink">${best.gross_total}</b> gross en ${esc(best.campo)} (${fd(best.fecha)}).</p>
-  <h3 style="margin-top:12px">Por campo</h3>${Object.entries(bc).map(([c,a])=>`<div class="rl"><span>${esc(c)} <span class="mute small">· ${a.length}</span></span><span>gross ${f1(avg(a,j=>j.gross_total))} · neto ${f1(avg(a,j=>j.neto_total))} · putts ${f1(avg(a,j=>j.putts))}</span></div>`).join('')}`:'<p class="mute">Las estadísticas salen de tus rondas de 18 hoyos completas, marcado como «Yo».</p>';
+  const block=(a,t)=>{if(!a.length)return '';const best=a.reduce((b,j)=>nn(j.gross_total)<nn(b.gross_total)?j:b),bc={};a.forEach(j=>{const c=j.campo||'—';(bc[c]=bc[c]||[]).push(j)});
+    return `<h3 style="margin-top:6px">${t}</h3><div class="sgrid">${[['Rondas',a.length],['Gross',f1(avg(a,j=>j.gross_total))],['Neto',f1(avg(a,j=>j.neto_total))],['Putts',f1(avg(a,j=>j.putts))],['Birdies',f1(avg(a,j=>j.birdies))],['3 putts',f1(avg(a,j=>j.tres_putts))]].map(([l,v])=>`<div class="sbox"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
+    <p class="mute small">Mejor ronda: <b class="ink">${best.gross_total}</b> gross en ${esc(best.campo)} (${fd(best.fecha)}).</p>
+    ${Object.entries(bc).map(([c,x])=>`<div class="rl"><span>${esc(c)} <span class="mute small">· ${x.length}</span></span><span>gross ${f1(avg(x,j=>j.gross_total))} · neto ${f1(avg(x,j=>j.neto_total))} · putts ${f1(avg(x,j=>j.putts))}</span></div>`).join('')}`};
+  const m18=mineAll.filter(j=>holesOf(j)===18),m9=mineAll.filter(j=>holesOf(j)===9),mine=mineAll;
+  const stats=mineAll.length?block(m18,'Rondas de 18 hoyos')+(m18.length&&m9.length?'<div style="height:14px"></div>':'')+block(m9,'Rondas de 9 hoyos')+'<p class="mute small">Promedios por ronda. Las de 9 hoyos van aparte para que se puedan comparar entre sí; solo cuentan las vueltas completas.</p>':'<p class="mute">Las estadísticas salen de tus vueltas completas (9 o 18 hoyos), marcado como «Yo».</p>';
   // 4. Ranking
   const rk={},rn={};HIST.jugadores.forEach(j=>{const k=key(j.jugador);if(!k)return;rn[k]=rn[k]||String(j.jugador).trim();const o=rk[k]=rk[k]||{n:0,v:0,r:0,c:0,t:0};o.n++;o.v+=nn(j.vegas);o.r+=nn(j.robin);o.c+=nn(j.culebra);o.t+=nn(j.total)});
   const rl=Object.keys(rk).sort((a,b)=>rk[b].t-rk[a].t);
   const ranking=rl.map((k,i)=>{const o=rk[k];return `<div class="cr"><div class="ch"><b><span class="mute">${i+1}.</span> ${esc(rn[k])}</b><b class="num big2">${sgm(o.t)}</b></div><div class="cd"><span>Vegas ${sgm(o.v)}</span><span>Robin ${sgm(o.r)}</span><span>Culebra ${sgm(o.c)}</span><span>${o.n} ${o.n===1?'ronda':'rondas'}</span></div></div>`}).join('')+'<p class="mute small">Solo apuestas del grupo; el mano a mano es aparte.</p>';
-  return sec('hp','Mi plata',sgm(tot),plata)+sec('hb','Balance con cada amigo',bl.length?`${bl.length} jugadores`:'—',balance)+sec('he','Mis estadísticas',mine.length?`${mine.length} rondas`:'—',stats)+sec('hr','Ranking del grupo',rl.length?esc(rn[rl[0]])+' lidera':'—',ranking);
+  return sec('hp','Mi plata',sgm(tot),plata)+sec('hb','Balance con cada amigo',bl.length?`${bl.length} jugadores`:'—',balance)+sec('he','Mis estadísticas',mine.length?[m18.length?`${m18.length} de 18`:'',m9.length?`${m9.length} de 9`:''].filter(Boolean).join(' · '):'—',stats)+sec('hr','Ranking del grupo',rl.length?esc(rn[rl[0]])+' lidera':'—',ranking);
 }
 function rHist(){
   const p=S.scores.some(r=>r.every(v=>v!=null))?roundPayload():null,changed=S.savedHash&&p&&S.savedHash!==hashStr(p.datos_json),pend=OUT.length;
