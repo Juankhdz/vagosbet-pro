@@ -58,6 +58,7 @@ header p{margin:2px 0 0;color:#cfe8da;font-size:15px}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) auto 48px;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
 .pn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dots{font-size:13px;color:var(--mute)}
+.acc{margin:0 14px 12px;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:13px;background:light-dark(#fde3e0,#4a1f1c);color:var(--ink);border-radius:10px;padding:5px 10px}.acc span:first-child{color:var(--b);margin-right:auto;flex-basis:100%}.acc b{color:var(--b)}.acc b{font-size:20px;margin-left:2px}
 .step{display:flex;align-items:center;gap:4px}
 .step button{width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);font-size:24px;font-weight:600}
 .gv{width:36px;text-align:center;font-size:30px}
@@ -71,7 +72,11 @@ header p{margin:2px 0 0;color:#cfe8da;font-size:15px}
 .chip2.on{background:var(--green2);color:#fff;border-color:transparent}
 .chip2.ca.on{background:var(--a)}.chip2.cb.on{background:var(--b)}
 .chip2:disabled{opacity:.35}
-.hint{margin:-4px 0 14px}.lnk{border:0;background:none;color:var(--b);font-weight:600;text-decoration:underline;padding:10px 4px;min-height:44px}
+.hint{margin:-4px 0 14px}
+.lockbar{display:flex;align-items:center;gap:10px;background:light-dark(#fff3c4,#3a3110);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:15px}
+.lockbar svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2}.lockbar span{flex:1}.lockbar .btn{margin:0;flex:none}
+.locked .prow,.locked .rrow,.locked .rb,.locked.rb{opacity:.7}.locked button:disabled{opacity:.45}
+.strip button.lk::after{content:"";display:block;width:6px;height:6px;border-radius:3px;background:var(--green2);margin:2px auto 0}.strip button.cur.lk::after{background:#fff}.lnk{border:0;background:none;color:var(--b);font-weight:600;text-decoration:underline;padding:10px 4px;min-height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .rb{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:12px;border-top:6px solid var(--flag)}
 .rbh{display:flex;justify-content:space-between;align-items:center}.rbh b{font-size:34px}
@@ -95,6 +100,7 @@ header p{margin:2px 0 0;color:#cfe8da;font-size:15px}
 .sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}.sbox{background:var(--soft);border-radius:12px;padding:10px;text-align:center}.sbox b{display:block;font-size:28px}.sbox span{font-size:13px;color:var(--mute)}
 .bars .rr{grid-template-columns:5.5em minmax(0,1fr) auto}.bars .rr b{font-size:17px;text-align:right;line-height:1.15}.bars .rr .nm{line-height:1.2;white-space:normal}
 #hDelSel{height:40px;width:auto;max-width:60%;font-size:14px}
+.mmtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;border-top:1px solid var(--line);margin-top:10px;padding-top:4px}.mmtop .btn{margin-top:4px}
 .mmc{border-top:1px solid var(--line);padding:12px 0;margin-top:8px}.mmc.me{border-top:0;margin-top:0}
 .mmg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.mmg label{font-size:13px;font-weight:600;color:var(--mute)}.mmg input{margin-top:3px;padding:0 8px;color:var(--ink);font-weight:500}.mmg .w2{grid-column:span 2}
 .mmt td:nth-child(n+2),.mmt th:nth-child(n+2){text-align:center}.mmt td:last-child{font-weight:600}
@@ -123,6 +129,7 @@ header p{margin:2px 0 0;color:#cfe8da;font-size:15px}
     <div class="hinfo"><div class="hn num" id="hNum"></div><div id="hMeta"></div></div>
     <button class="arrow" id="next" aria-label="Hoyo siguiente">›</button>
   </div>
+  <div id="lockBar"></div>
   <div id="teams"></div>
   <p class="mute small hint">Cada hoyo arranca con par y 2 putts para todos; solo cambia lo que sea distinto. <button class="lnk" id="clrHole">Borrar este hoyo</button></p>
   <div id="pressCard"></div>
@@ -273,7 +280,7 @@ if(!S.courses){const o=S.course||{};S.courses=[{...copyC(CAMPOS[0]),...(o.par?{p
 CAMPOS.forEach(c=>{const k=S.courses.findIndex(x=>x.id===c.id);if(k<0)S.courses.push(copyC(c));else if((c.ver||1)!==(S.courses[k].ver||1))S.courses[k]=copyC(c)});
 S.tee=S.tee||{};
 S.courses.forEach(c=>{if(!c.tees||!c.tees.length){const b=CAMPOS.find(x=>x.id===c.id);c.tees=b?b.tees.map(copyT):[oneTee()];if(b)c.defTee=b.defTee}});
-const rbBlank=()=>Array.from({length:18},()=>({p:[0,1,2,3].map(()=>({pt:null,gir:0,sd:0,sin:0})),ctp:null,x:null}));
+const rbBlank=()=>Array.from({length:18},()=>({p:[0,1,2,3].map(()=>({pt:null,gir:0,sd:0,aq:0,sin:0})),ctp:null,x:null}));
 if(!S.rb)S.rb=rbBlank();
 if(!S.d3on){S.cfg.on=true;if(S.rcfg)S.rcfg.on=true;if(S.ccfg)S.ccfg.on=true;S.d3on=1}
 if(!S.dflip){S.cfg.flip=true;S.dflip=1}
@@ -288,6 +295,7 @@ if(S.me==null)S.me=S.mm&&S.mm.me&&S.mm.me.src>=0?S.mm.me.src:0; // quién soy yo
 if(!S.mm)S.mm={on:true,me:{src:-1,h:'',...mmScores()},riv:[]};
 if(!S.ccfg)S.ccfg={on:true,start:10000,inc:5000,each:true};
 if(!S.cul)S.cul=Array(18).fill(null);
+if(!S.locked){S.locked=S.scores.map((r,h)=>h!==S.hole&&r.every(v=>v!=null))}
 const CC=()=>S.courses.find(c=>c.id===S.cid)||S.courses[0];
 const TE=()=>{const c=CC();return c.tees.find(t=>t.id===S.tee[c.id])||c.tees.find(t=>t.id===c.defTee)||c.tees[0]};
 const SIs=()=>TE().si||CC().si;
@@ -350,6 +358,7 @@ const rcalc=h=>{
   const bird=i=>S.scores[h][i]<+CC().par[h]?1:0; // birdie gross o mejor: 1 punto por jugador
   rows.push(['Birdies',sm(A,bird),sm(B,bird)]);
   rows.push(['Sandy par',sm(A,i=>R.p[i].sd?1:0),sm(B,i=>R.p[i].sd?1:0)]);
+  rows.push(['Acuapar',sm(A,i=>R.p[i].aq?1:0),sm(B,i=>R.p[i].aq?1:0)]);
   rows.push(['Regulación',sm(A,i=>R.p[i].gir?1:0),sm(B,i=>R.p[i].gir?1:0)]);
   const sins=i=>autoSins(i,h)+(R.p[i].sin||0);
   rows.push(['Pecados del rival',sm(B,sins),sm(A,sins)]);
@@ -357,23 +366,28 @@ const rcalc=h=>{
   return {s,A,B,rows,a,b,m,pts:(a-b)*m};
 };
 const rsegTot=s=>{let t=0,c=0;for(let h=s*S.cfg.seg;h<(s+1)*S.cfg.seg;h++){const r=rcalc(h);if(r){t+=r.pts;c++}}return {t,c}};
-const ramt=t=>t?(+S.rcfg.base||0)+Math.abs(t)*(+S.rcfg.val||0):0;
-const rtotals=()=>{const m=[0,0,0,0];if(!S.rcfg.on)return m;for(let s=0;s<nSeg();s++){const {t}=rsegTot(s),[A,B]=pairs(s),v=ramt(t);(t>0?A:B).forEach(i=>m[i]+=v);(t>0?B:A).forEach(i=>m[i]-=v)}return m};
-const rsegText=st=>st.t===0?'Robin empatado':`Pareja ${st.t>0?'A':'B'} gana ${Math.abs(st.t)} pts · ${money(ramt(st.t))} por jugador (base ${money(+S.rcfg.base||0)} + ${Math.abs(st.t)} × ${money(+S.rcfg.val||0)})`;
+// La base solo se suma cuando la ronda (tramo) está terminada
+const ramt=(t,done=true)=>t?(done?(+S.rcfg.base||0):0)+Math.abs(t)*(+S.rcfg.val||0):0;
+const rDone=st=>st.c===S.cfg.seg;
+const rtotals=()=>{const m=[0,0,0,0];if(!S.rcfg.on)return m;for(let s=0;s<nSeg();s++){const st=rsegTot(s),t=st.t,[A,B]=pairs(s),v=ramt(t,rDone(st));(t>0?A:B).forEach(i=>m[i]+=v);(t>0?B:A).forEach(i=>m[i]-=v)}return m};
+const rsegText=st=>{if(st.t===0)return 'Robin empatado';const d=rDone(st),n=Math.abs(st.t),v=money(+S.rcfg.val||0);return `Pareja ${st.t>0?'A':'B'} ${d?'gana':'va ganando'} ${n} pts · ${money(ramt(st.t,d))} por jugador (${d?`base ${money(+S.rcfg.base||0)} + `:''}${n} × ${v})${d?'':' · la base se suma al terminar la ronda'}`};
 
 // CULEBRA: cada tres putts sube el valor; la tiene el último que lo hizo; al final paga a los otros 3
 const tps=h=>[0,1,2,3].filter(i=>S.rb[h].p[i].pt!=null&&S.rb[h].p[i].pt>=3);
-const culState=(upto=17)=>{let n=0,holder=null;const open=[];
-  for(let h=0;h<=upto;h++){const t=tps(h);if(!t.length)continue;n+=t.length;
+// Culebra por ronda (tramo de 3 o 6 hoyos): arranca de cero en cada ronda y se cierra al terminarla
+const culSeg=(sg,upto=17)=>{let n=0,holder=null;const open=[],a=sg*S.cfg.seg,z=Math.min(upto,(sg+1)*S.cfg.seg-1);
+  for(let h=a;h<=z;h++){const t=tps(h);if(!t.length)continue;n+=t.length;
     if(t.length===1)holder=t[0];else if(S.cul[h]!=null&&t.includes(S.cul[h]))holder=S.cul[h];else{holder=t[t.length-1];open.push(h)}}
-  return {n,holder,open,val:n?(+S.ccfg.start||0)+(n-1)*(+S.ccfg.inc||0):0}};
-const ctotals=()=>{const m=[0,0,0,0];if(!S.ccfg.on)return m;const c=culState();if(c.holder==null)return m;
-  const each=S.ccfg.each?c.val:c.val/3;[0,1,2,3].forEach(i=>{if(i===c.holder)m[i]-=each*3;else m[i]+=each});return m};
+  return {n,holder,open,val:n?(+S.ccfg.start||0)+(n-1)*(+S.ccfg.inc||0):0,done:segPlayed(sg)===S.cfg.seg}};
+const culAll=()=>Array.from({length:nSeg()},(_,sg)=>culSeg(sg));
+const culPay=c=>S.ccfg.each?`paga ${money(c.val)} a cada uno de los otros 3 (${money(c.val*3)} en total)`:`paga ${money(c.val)} repartido entre los otros 3`;
+const ctotals=()=>{const m=[0,0,0,0];if(!S.ccfg.on)return m;culAll().forEach(c=>{if(c.holder==null)return;
+  const each=S.ccfg.each?c.val:c.val/3;[0,1,2,3].forEach(i=>{if(i===c.holder)m[i]-=each*3;else m[i]+=each})});return m};
 function rCul(h){
   const el=$('culCard');if(!S.ccfg.on){el.innerHTML='';return}
-  const c=culState(h),t=tps(h);
+  const sg=segOf(h),c=culSeg(sg,h),t=tps(h),last=h===(sg+1)*S.cfg.seg-1;
   el.innerHTML=`<div class="rb cul"><div class="rbh"><h3>Culebra</h3><b class="num">${money(c.val)}</b></div>
-  <p class="mute small" style="margin:4px 0 0">${c.n?`${c.n} tres putts hasta el hoyo ${h+1} · la tiene <b class="ink">${esc(nm(c.holder))}</b>`:'Nadie ha hecho tres putts todavía.'}</p>
+  <p class="mute small" style="margin:4px 0 0">${c.n?`${c.n} tres putts en esta ronda (hoyos ${segRange(sg)}) · la tiene <b class="ink">${esc(nm(c.holder))}</b>${last?' · se cierra en este hoyo':''}`:`Nadie la tiene: no hay tres putts en esta ronda (hoyos ${segRange(sg)}).`}</p>
   ${t.length>1?`<div class="f2">${t.length} hicieron tres putts aquí: ¿quién poteó de último?<div class="chips">${t.map(i=>`<button class="chip2 ${(S.cul[h]??t[t.length-1])===i&&S.cul[h]!=null?'on':''}" data-cul="${i}">${esc(nm(i))}</button>`).join('')}</div>${S.cul[h]==null?'<p class="warn" style="margin:8px 0 0">Elige quién se queda con la culebra.</p>':''}</div>`:''}</div>`;
 }
 
@@ -385,13 +399,14 @@ function rHead(){
 const prow=(i,h)=>{
   const g=S.scores[h][i],st=strokes(i,h),n=g==null?'–':g-st;
   const rec=st>0?`${'●'.repeat(Math.min(st,4))} recibe ${st}`:st<0?`da ${-st}`:'sin golpe';
+  let ag=0,an=0,ah=0,ap=0;for(let k=0;k<=h;k++){const v=S.scores[k][i];if(v!=null){ag+=v;an+=v-strokes(i,k);ah++;ap+=+CC().par[k]}}const dp=ag-ap,dps=dp>0?'+'+dp:dp<0?'−'+(-dp):'E'; // acumulado hasta este hoyo
   return `<div class="prow"><div class="pn"><b>${esc(nm(i))}</b><span class="dots">${rec}</span></div>
   <div class="step"><button data-p="${i}" data-d="-1" aria-label="Restar golpe a ${esc(nm(i))}">−</button><span class="num gv">${g??'–'}</span><button data-p="${i}" data-d="1" aria-label="Sumar golpe a ${esc(nm(i))}">+</button></div>
-  <div class="net">Neto<b class="num">${n}</b></div></div>${S.rcfg.on||S.ccfg.on?rrow(i,h):''}`;
+  <div class="net">Neto<b class="num">${n}</b></div></div>${S.rcfg.on||S.ccfg.on?rrow(i,h):''}${ah?`<div class="acc"><span>Acumulado · ${ah} ${ah===1?'hoyo':'hoyos'}</span><span>Gross <b class="num">${ag}</b></span><span>Neto <b class="num">${an}</b></span><span>Par <b class="num">${dps}</b></span></div>`:''}`;
 };
 const rrow=(i,h)=>{const R=S.rb[h],P=R.p[i],au=autoSins(i,h),who=esc(nm(i)),par=+CC().par[h],g=S.scores[h][i],par3=par===3,okp=g!=null&&g<=par; // closest: solo par 3 y con par gross
   return `<div class="rrow"><div class="mini">Putts<button data-r="pt" data-p="${i}" data-d="-1" aria-label="Restar putt a ${who}">−</button><b class="num">${P.pt??'–'}</b><button data-r="pt" data-p="${i}" data-d="1" aria-label="Sumar putt a ${who}">+</button></div>${S.rcfg.on?`
-  <button class="chip2 ${P.gir?'on':''}" data-r="gir" data-p="${i}" aria-pressed="${!!P.gir}">Regulación</button>${par3?`<button class="chip2 ${R.ctp===i?'on':''}" data-ctp="${i}" ${okp?'':'disabled'} aria-pressed="${R.ctp===i}">Closest</button>`:''}<button class="chip2 ${P.sd?'on':''}" data-r="sd" data-p="${i}" aria-pressed="${!!P.sd}">Sandy</button>
+  <button class="chip2 ${P.gir?'on':''}" data-r="gir" data-p="${i}" aria-pressed="${!!P.gir}" aria-label="Regulación">Reg</button>${par3?`<button class="chip2 ${R.ctp===i?'on':''}" data-ctp="${i}" ${okp?'':'disabled'} aria-pressed="${R.ctp===i}">Closest</button>`:''}<button class="chip2 ${P.sd?'on':''}" data-r="sd" data-p="${i}" aria-pressed="${!!P.sd}">Sandy</button><button class="chip2 ${P.aq?'on':''}" data-r="aq" data-p="${i}" aria-pressed="${!!P.aq}">Acuapar</button>
   <div class="mini">Pecados<button data-r="sin" data-p="${i}" data-d="-1" aria-label="Restar pecado a ${who}">−</button><b class="num">${P.sin||0}${au?`<small>+${au}</small>`:''}</b><button data-r="sin" data-p="${i}" data-d="1" aria-label="Sumar pecado a ${who}">+</button></div>`:''}</div>`};
 function rPress(h){
   const last=isLast(h),v=vmult(h),r=rmult(h),base=+S.rcfg.mult||1,s=segOf(h),own=S.press[h];
@@ -418,18 +433,28 @@ function prefill(h){
   if(!S.scores[h].every(v=>v==null)||(h>0&&!S.scores[h-1].every(v=>v!=null)))return;
   S.scores[h]=S.scores[h].map(()=>+CC().par[h]);S.rb[h].p.forEach(P=>{if(P.pt==null)P.pt=2});save();
 }
+// Bloqueo: al salir de un hoyo completo queda cerrado; se puede abrir con «Editar»
+let lastHole=S.hole;
+const isLocked=h=>!!S.locked[h];
+function leaveHole(){if(lastHole!==S.hole){if(S.scores[lastHole]&&S.scores[lastHole].every(v=>v!=null))S.locked[lastHole]=true;lastHole=S.hole;save()}}
+function applyLock(h){
+  const lk=isLocked(h);
+  $('lockBar').innerHTML=lk?`<div class="lockbar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>Hoyo cerrado.</b> Ya está anotado; toca Editar solo si hay que corregirlo.</span><button class="btn" id="unlock">Editar</button></div>`:'';
+  ['teams','pressCard','robinCard','culCard'].forEach(id=>{const el=$(id);if(!el)return;el.classList.toggle('locked',lk);if(lk)el.querySelectorAll('button,input,summary').forEach(b=>{if(b.tagName!=='SUMMARY')b.disabled=true})});
+  const ch=$('clrHole');if(ch)ch.hidden=lk;
+}
 function rCard(scroll){
-  if(scroll)prefill(S.hole);
+  if(scroll){leaveHole();prefill(S.hole)}
   const h=S.hole,s=segOf(h),[A,B]=pairs(s),r=calc(h);
-  $('strip').innerHTML=S.scores.map((row,k)=>`<button data-h="${k}" class="${k===h?'cur':''} ${row.every(v=>v!=null)?'done':''} ${k&&k%S.cfg.seg===0?'ss':''}" aria-label="Hoyo ${k+1}">${k+1}</button>`).join('');
+  $('strip').innerHTML=S.scores.map((row,k)=>`<button data-h="${k}" class="${k===h?'cur':''} ${row.every(v=>v!=null)?'done':''} ${S.locked[k]?'lk':''} ${k&&k%S.cfg.seg===0?'ss':''}" aria-label="Hoyo ${k+1}">${k+1}</button>`).join('');
   $('hNum').innerHTML=`<small>Hoyo</small> ${h+1}`;
   $('hMeta').textContent=`Par ${CC().par[h]} · Ventaja ${SIs()[h]}${+TE().yds[h]?' · '+TE().yds[h]+' yd':''}`;
   const team=(L,arr,num,f)=>`<div class="team ${L}"><div class="th"><span>Pareja ${L} · ${esc(names(arr))}${f?'<em class="tag">volteado</em>':''}</span>${vOn()?`<b class="num">${num??'··'}</b>`:''}</div>${arr.map(i=>prow(i,h)).join('')}</div>`;
   $('teams').innerHTML=team('A',A,r?.na,r?.fA)+team('B',B,r?.nb,r?.fB);
   const st=segTot(s);
   $('holeRes').hidden=!vOn();
-  $('holeRes').innerHTML=`<div class="big num">${S.rcfg.on?'Vegas: ':''}${r?(r.pts>0?`Pareja A gana ${r.pts} pts`:r.pts<0?`Pareja B gana ${-r.pts} pts`:'Hoyo empatado')+(r.x>1&&r.raw?` <small>(${Math.abs(r.raw)} × ${r.x})</small>`:''):'Faltan golpes por anotar'}</div><p>Tramo ${s+1} (hoyos ${segRange(s)}), ${st.c} de ${S.cfg.seg} hoyos: ${segText(s,st)}</p>`;
-  rPress(h);rRobinCard(h);rCul(h);
+  $('holeRes').innerHTML=`<div class="big num">${S.rcfg.on?'Vegas: ':''}${r?(r.pts>0?`Pareja A gana ${r.pts} pts`:r.pts<0?`Pareja B gana ${-r.pts} pts`:'Hoyo empatado')+(r.x>1&&r.raw?` <small>(${Math.abs(r.raw)} × ${r.x})</small>`:''):'Faltan golpes por anotar'}</div>${r&&r.pts?`<p>En este hoyo: <b>${Math.abs(r.pts)} pts × ${money(+S.cfg.val||0)} = ${money(Math.abs(r.pts)*(+S.cfg.val||0))}</b> por jugador</p>`:''}<p>Acumulado tramo ${s+1} (hoyos ${segRange(s)}, ${st.c} de ${S.cfg.seg} jugados): <b>${st.t===0?'van empatados':`Pareja ${st.t>0?'A':'B'} ${st.c===S.cfg.seg?'gana':'va ganando'} ${Math.abs(st.t)} pts · ${money(Math.abs(st.t)*(+S.cfg.val||0))} por jugador`}</b></p>`;
+  rPress(h);rRobinCard(h);rCul(h);applyLock(h);
   if(scroll){const c=$('strip').querySelector('.cur');if(c)$('strip').scrollTo({left:c.offsetLeft-$('strip').clientWidth/2+20})}
   rHead();
 }
@@ -437,9 +462,9 @@ function rCard(scroll){
 function summaryText(){
   const m=totals();let t=`VagosBet Pro – ${CC().name}\n`;
   if(vOn()){t+=`\nVegas (punto ${money(S.cfg.val)}):\n`;for(let s=0;s<nSeg();s++){const [A,B]=pairs(s),st=segTot(s);t+=`Tramo ${s+1} (${segRange(s)}): ${names(A)} vs ${names(B)} → ${st.t===0?'empate':(st.t>0?names(A):names(B))+' +'+Math.abs(st.t)} (${st.c}/${S.cfg.seg} hoyos)\n`}}
-  if(S.rcfg.on){t+='\nRobin:\n';for(let s=0;s<nSeg();s++){const [A,B]=pairs(s),st=rsegTot(s);t+=`Tramo ${s+1}: ${st.t===0?'empate':(st.t>0?names(A):names(B))+' +'+Math.abs(st.t)+' pts → '+money(ramt(st.t))+' c/u'}\n`}}
-  const rm=rtotals(),cm=ctotals(),cs=culState();
-  if(S.ccfg.on)t+=`\nCulebra: ${cs.n?`${cs.n} tres putts, la tiene ${nm(cs.holder)} → ${money(cs.val)}${S.ccfg.each?' a cada uno':' repartido'}`:'sin tres putts'}\n`;
+  if(S.rcfg.on){t+='\nRobin:\n';for(let s=0;s<nSeg();s++){const [A,B]=pairs(s),st=rsegTot(s);t+=`Tramo ${s+1}: ${st.t===0?'empate':(st.t>0?names(A):names(B))+' +'+Math.abs(st.t)+' pts → '+money(ramt(st.t,rDone(st)))+' c/u'+(rDone(st)?'':' (sin base, ronda sin terminar)')}\n`}}
+  const rm=rtotals(),cm=ctotals(),cs=culAll();
+  if(S.ccfg.on)t+='\nCulebra:\n'+cs.map((c,sg)=>`Ronda ${sg+1}: ${c.n?`la tiene ${nm(c.holder)} (${c.n} tres putts) → ${money(c.val)}${S.ccfg.each?' a cada uno':' repartido'}${c.done?'':' · en juego'}`:'nadie'}`).join('\n')+'\n';
   const tt=[0,1,2,3].map(i=>m[i]+rm[i]+cm[i]),sm2=v=>(v>0?'+':'')+money(v);
   t+='\nConsolidado:\n'+[0,1,2,3].sort((a,b)=>tt[b]-tt[a]).map(i=>`${nm(i)}: ${sm2(tt[i])} (${[vOn()?'Vegas '+sm2(m[i]):'',S.rcfg.on?'Robin '+sm2(rm[i]):'',S.ccfg.on?'Culebra '+sm2(cm[i]):''].filter(Boolean).join(', ')})`).join('\n');
   const pp=payments(tt);if(pp.length)t+='\n\nPagos:\n'+pp.map(([a,b,x])=>`${nm(a)} → ${nm(b)}: ${money(x)}${S.paid[a+'>'+b]?' ✓ pagado':''}`).join('\n');
@@ -486,11 +511,14 @@ function robinHTML(){
 }
 function culebraHTML(){
   if(!S.ccfg.on)return sec('cul','Culebra','Apagada','<p class="mute">La culebra está apagada. Actívala en Inicio → Apuestas de hoy.</p>');
-  const c=culState(),list=[];for(let h=0;h<18;h++)tps(h).forEach(i=>list.push(`<tr><td>${h+1}</td><td>${esc(nm(i))}</td></tr>`));
-  const html=`<p class="mute small">${c.n?`${c.n} tres putts en la ronda. La tiene <b class="ink">${esc(nm(c.holder))}</b>: paga ${S.ccfg.each?money(c.val)+' a cada uno de los otros 3 ('+money(c.val*3)+' en total)':money(c.val)+' repartido entre los otros 3'}.`:'Nadie ha hecho tres putts.'} Empieza en ${money(+S.ccfg.start||0)} y sube ${money(+S.ccfg.inc||0)} por cada tres putts.</p>
-    ${c.open.length?`<p class="warn">Falta definir quién poteó de último en el hoyo ${c.open.map(h=>h+1).join(', ')}.</p>`:''}
-    ${list.length?`<table><thead><tr><th>Hoyo</th><th>Tres putts</th></tr></thead><tbody>${list.join('')}</tbody></table>`:''}`;
-  return sec('cul','Culebra',c.n?`${money(c.val)} · la tiene ${esc(nm(c.holder))}`:'Sin tres putts',html);
+  const cs=culAll(),hold=cs.filter(c=>c.holder!=null);
+  const html=`<p class="mute small">Cada ronda de ${S.cfg.seg} hoyos tiene su propia culebra: empieza en ${money(+S.ccfg.start||0)}, sube ${money(+S.ccfg.inc||0)} por cada tres putts y se cierra al terminar la ronda.</p>
+    ${cs.map((c,sg)=>{if(!c.n&&!segPlayed(sg)&&!(S.hole>=sg*S.cfg.seg&&S.hole<(sg+1)*S.cfg.seg))return '';const list=[];for(let h=sg*S.cfg.seg;h<(sg+1)*S.cfg.seg;h++)tps(h).forEach(i=>list.push(`<tr><td>${h+1}</td><td>${esc(nm(i))}</td></tr>`));
+      return `<div class="tr"><div class="ch"><h3>Ronda ${sg+1} · hoyos ${segRange(sg)}</h3><span class="mute small" style="white-space:nowrap">${c.done?'Cerrada':'En juego'}</span></div>
+      <p class="small" style="margin:4px 0 6px">${c.n?`${c.n} tres putts. La tiene <b class="ink">${esc(nm(c.holder))}</b>: ${culPay(c)}.`:'Nadie la tiene.'}</p>
+      ${c.open.length?`<p class="warn">Falta definir quién poteó de último en el hoyo ${c.open.map(h=>h+1).join(', ')}.</p>`:''}
+      ${list.length?`<table><thead><tr><th>Hoyo</th><th>Tres putts</th></tr></thead><tbody>${list.join('')}</tbody></table>`:''}</div>`}).join('')}`;
+  return sec('cul','Culebra',hold.length?`${money(hold.reduce((t,c)=>t+c.val,0))} · ${hold.length} ${hold.length===1?'ronda':'rondas'}`:'Sin tres putts',html);
 }
 // MANO A MANO: tú contra cada jugador de tu lista, 6 puntos (netos por ventaja de cada hoyo; putts gross)
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
@@ -521,6 +549,7 @@ function mmHTML(){
   let html=`<p class="mute small">Tú contra cada jugador de tu lista en ${esc(CC().name)} · ${esc(TE().name)}. Seis puntos: 1ra vuelta, 2da vuelta y total netos, putts (gross), y hoyos 9 y 18 netos. En ronda de 9 hoyos se juegan 3: la vuelta, los putts y el último hoyo. Escribe los golpes gross; la app resta la ventaja de cada hoyo. Empate no suma.</p>
   <div class="mmc me"><h3>Tú${S.me>=0?' · '+esc(nm(S.me)):''}</h3>
   ${lk?`<p class="small" style="margin:6px 0 0">Tomados de la tarjeta: handicap ${esc(M.h||0)} · 1ra ${M.g1===''?'–':M.g1} · 2da ${M.g2===''?'–':M.g2} · putts ${M.pt===''?'–':M.pt} · H9 ${M.h9===''?'–':M.h9} · H18 ${M.h18===''?'–':M.h18}</p><p class="mute small" style="margin:4px 0 0">Cada vuelta cuenta cuando sus 9 hoyos están completos en la tarjeta.</p>`:`<p class="mute small" style="margin:6px 0 0">${S.me>=0?'Cuando anotes tus golpes en la Tarjeta se toman de allá; mientras tanto puedes escribirlos aquí.':'Escribe tus golpes gross.'}</p>${mmFields('me',me,'')}`}</div>`;
+  if(S.mm.riv.length)html+=`<div class="mmtop"><span class="small"><b>${S.mm.riv.length}</b> ${S.mm.riv.length===1?'jugador':'jugadores'} en tu lista</span><button class="btn ghost" data-mmadd>+ Agregar jugador</button></div>`;
   S.mm.riv.forEach((r,k)=>{html+=`<div class="mmc"><div class="ch"><h3>${esc(rname(r,k))}</h3><button class="lnk" data-mmdel="${k}">Quitar</button></div>
   ${mmFields(k,r,`<label class="w2">Nombre<input data-mm="${k}" data-k="n" value="${esc(r.n)}" autocomplete="off" placeholder="Jugador ${k+1}"></label><label>Valor punto<input type="number" inputmode="numeric" step="1000" data-mm="${k}" data-k="val" value="${esc(r.val)}"></label>`)}
   <div id="mmr${k}">${mmResHTML(r,k)}</div><div id="mmp${k}">${mmPaidBtn(r,k)}</div></div>`});
@@ -539,7 +568,7 @@ function grandHTML(){
   ${rows.map(x=>`<div class="rl"><span>${x[0]}</span><span>${sgm(x[1])}</span></div>`).join('')}</div>`;
 }
 function grandRefresh(){const g=document.querySelector('#v-vegas .grand');if(g)g.outerHTML=grandHTML()}
-function rVegas(){$('v-vegas').innerHTML=vegasHTML()+robinHTML()+culebraHTML()+mmHTML()+grandHTML()}
+function rVegas(){try{$('v-vegas').innerHTML=vegasHTML()+robinHTML()+culebraHTML()+mmHTML()+grandHTML()}catch(err){$('v-vegas').innerHTML=`<div class="card warn"><b>Algo falló al mostrar las apuestas.</b><br>Mándale una captura de este mensaje a Claude: ${esc(err&&err.message||err)}</div>`}}
 
 // Pagos mínimos: los que pierden le pagan a los que ganan
 function payments(tot){const d=tot.map((v,i)=>({i,v:Math.round(v)})),out=[];
@@ -562,11 +591,11 @@ function rRobin(){
   ${S.mm.on&&S.mm.riv.length?`<div class="card"><h2>Tu mano a mano</h2><p class="mute small">Aparte del grupo: lo que ganas o pierdes tú con cada jugador de tu lista.</p>${S.mm.riv.map((r,k)=>{const R=mmRes(r);return `<div class="pay ${r.paid&&R.amt?'done':''}"><span><b>${esc(rname(r,k))}</b> · ${R.pts>0?'+':''}${R.pts} pts<br><b class="num">${sgm(R.amt)}</b></span>${mmPaidBtn(r,k)}</div>`}).join('')}<div class="rl tot"><span>Total</span><span>${sgm(mmTotal())}</span></div>${(()=>{const pend=S.mm.riv.filter(r=>!r.paid&&mmRes(r).amt);const c=pend.filter(r=>mmRes(r).amt>0).reduce((t,r)=>t+mmRes(r).amt,0),d=pend.filter(r=>mmRes(r).amt<0).reduce((t,r)=>t-mmRes(r).amt,0);return `<p class="small" style="margin:6px 0 0">${c||d?[c?`Por cobrar: ${money(c)}`:'',d?`Por pagar: ${money(d)}`:''].filter(Boolean).join(' · '):'<span class="tpos">Todo pagado</span>'}</p>`})()}</div>`:''}
   <div class="card"><h2>Cómo terminó cada ronda</h2><p class="mute small">Rondas de ${S.cfg.seg} hoyos. Montos por jugador.</p>`;
   for(let s=0;s<nSeg();s++){
-    const [A,B]=pairs(s),vt=segTot(s),rt=S.rcfg.on?rsegTot(s):{t:0,c:0},vA=vOn()?vt.t*S.cfg.val:0,rA=Math.sign(rt.t)*ramt(rt.t),tA=vA+rA,pl=segPlayed(s),done=pl===S.cfg.seg;
+    const [A,B]=pairs(s),vt=segTot(s),rt=S.rcfg.on?rsegTot(s):{t:0,c:0},vA=vOn()?vt.t*S.cfg.val:0,rA=Math.sign(rt.t)*ramt(rt.t,rDone(rt)),tA=vA+rA,pl=segPlayed(s),done=pl===S.cfg.seg;
     const line=(lab,st,amt)=>`<div class="rl"><span>${lab}</span><span>${!st.c?'<span class="mute">sin jugar</span>':st.t===0?'Empate':`<b class="${st.t>0?'ta':'tb'}">${st.t>0?'A':'B'}</b> +${Math.abs(st.t)} pts · ${money(Math.abs(amt))}`}</span></div>`;
     html+=`<div class="tr"><div class="ch"><h3>Ronda ${s+1} · hoyos ${segRange(s)}</h3><span class="mute small">${done?'Terminada':pl?`${pl} de ${S.cfg.seg} hoyos`:'Por jugar'}</span></div>
     <p class="small" style="margin:4px 0 6px"><span class="ta">A: ${esc(names(A))}</span> vs <span class="tb">B: ${esc(names(B))}</span></p>
-    ${vOn()?line('Vegas',vt,vA):''}${S.rcfg.on?line('Robin',rt,rA):''}
+    ${vOn()?line('Vegas',vt,vA):''}${S.rcfg.on?line('Robin',rt,rA):''}${S.ccfg.on?(()=>{const c=culSeg(s);return `<div class="rl"><span>Culebra</span><span>${c.holder==null?'<span class="mute">nadie</span>':`${esc(nm(c.holder))} ${culPay(c)}`}</span></div>`})():''}
     <div class="rl tot"><span>Resultado</span><span>${tA===0?'Quedan a mano':`Gana <b class="${tA>0?'ta':'tb'}">${esc(names(tA>0?A:B))}</b> · ${money(Math.abs(tA))} c/u`}</span></div></div>`;
   }
   html+=`</div>`;
@@ -604,7 +633,7 @@ function rPlayers(){
   <label class="f">Base por tramo (COP)<input id="rbase" type="number" inputmode="numeric" min="0" step="1000" value="${S.rcfg.base}"></label>
   <label class="f">Valor del punto (COP)<input id="rval" type="number" inputmode="numeric" min="0" step="100" value="${S.rcfg.val}"></label>
   <label class="f">Cada punto vale<select id="rmult">${[1,2,3,4].map(k=>`<option value="${k}" ${+S.rcfg.mult===k?'selected':''}>×${k}${k===3?' (triplicado)':''}</option>`).join('')}</select></label>
-  <p class="mute small">Puntos por hoyo: mejor neto, suma de netos, putts, closest (solo en par 3 y si hace par), birdie gross (1 por jugador), sandy par, regulación (1 por jugador) y 1 por cada pecado del rival. Los 3 putts y el doble dígito neto se cuentan solos; los demás pecados se suman a mano.</p></div>
+  <p class="mute small">Puntos por hoyo: mejor neto, suma de netos, putts, closest (solo en par 3 y si hace par), birdie gross (1 por jugador), sandy par, acuapar, regulación (1 por jugador) y 1 por cada pecado del rival. Los 3 putts y el doble dígito neto se cuentan solos; los demás pecados se suman a mano.</p></div>
   <div class="card"><h2>Culebra</h2>
   <label class="f">Valor inicial (COP)<input id="cstart" type="number" inputmode="numeric" min="0" step="1000" value="${S.ccfg.start}"></label>
   <label class="f">Sube por cada tres putts (COP)<input id="cinc" type="number" inputmode="numeric" min="0" step="1000" value="${S.ccfg.inc}"></label>
@@ -656,7 +685,9 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 
 $('v-card').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.id==='clrHole'){S.scores[S.hole]=[null,null,null,null];S.rb[S.hole].p.forEach(P=>{P.pt=null;P.gir=0;P.sd=0;P.sin=0});S.rb[S.hole].ctp=null;S.cul[S.hole]=null;save();rCard(false);return}
+  if(t.id==='unlock'){S.locked[S.hole]=false;save();rCard(false);return}
+  if(isLocked(S.hole)&&(t.dataset.p!=null||t.dataset.r||t.dataset.ctp!=null||t.dataset.pk||t.dataset.cul!=null||t.id==='clrHole'))return;
+  if(t.id==='clrHole'){S.scores[S.hole]=[null,null,null,null];S.rb[S.hole].p.forEach(P=>{P.pt=null;P.gir=0;P.sd=0;P.aq=0;P.sin=0});S.rb[S.hole].ctp=null;S.cul[S.hole]=null;save();rCard(false);return}
   if(t.id==='prev'&&S.hole>0){S.hole--;save();rCard(true);return}
   if(t.id==='next'&&S.hole<17){S.hole++;save();rCard(true);return}
   if(t.dataset.h!=null){S.hole=+t.dataset.h;save();rCard(true);return}
@@ -665,7 +696,7 @@ $('v-card').addEventListener('click',e=>{
   if(t.dataset.cul!=null){S.cul[S.hole]=+t.dataset.cul;save();rCul(S.hole);return}
   if(t.dataset.pk){const h=S.hole,k=t.dataset.pk,min=k==='v'?1:(+S.rcfg.mult||1),cur=k==='v'?vmult(h):rmult(h);S.press[h][k]=Math.min(50,Math.max(min,cur+(+t.dataset.d)));save();rCard(false);return}
   if(t.dataset.r){const P=R.p[+t.dataset.p],k=t.dataset.r,d=+t.dataset.d;
-    if(k==='gir'||k==='sd')P[k]=P[k]?0:1;
+    if(k==='gir'||k==='sd'||k==='aq')P[k]=P[k]?0:1;
     else if(k==='pt'){P.pt=P.pt==null?2:P.pt+d;if(P.pt<0)P.pt=null;if(P.pt>6)P.pt=6}
     else P.sin=Math.max(0,(P.sin||0)+d);
     save();rCard(false);return}
@@ -685,13 +716,13 @@ $('v-robin').addEventListener('click',e=>{
   try{navigator.clipboard.writeText(summaryText()).then(()=>{msg.textContent='Copiado'},()=>{msg.textContent='No se pudo copiar'})}catch(err){msg.textContent='No se pudo copiar'}
 });
 $('v-vegas').addEventListener('input',e=>{const t=e.target,w=t.dataset.mm;if(w==null)return;
-  const o=w==='me'?S.mm.me:S.mm.riv[+w];o[t.dataset.k]=t.value;save();mmRefresh();
+  const o=w==='me'?S.mm.me:S.mm.riv[+w];if(!o)return;o[t.dataset.k]=t.value;save();try{mmRefresh()}catch(err){console.error(err)}
   if(t.dataset.k==='n'){const h=t.closest('.mmc').querySelector('h3');if(h)h.textContent=rname(o,+w)}});
 $('v-vegas').addEventListener('change',e=>{if(e.target.dataset.mmsrc!=null){S.mm.me.src=+e.target.value;save();rVegas()}});
 let mmArm=-1;
 $('v-vegas').addEventListener('click',e=>{const t=e.target;
   if(t.dataset.mmpaid!=null){const r=S.mm.riv[+t.dataset.mmpaid];r.paid=!r.paid;save();mmRefresh();return}
-  if(t.id==='mmAdd'){S.mm.riv.push({n:'',h:'',val:+S.cfg.val||2000,...mmScores()});S.open.mm=1;save();rVegas();const ins=document.querySelectorAll('[data-k="n"]');if(ins.length)ins[ins.length-1].focus();return}
+  if(t.id==='mmAdd'||t.dataset.mmadd!=null){S.mm.riv.push({n:'',h:'',val:+S.cfg.val||2000,...mmScores()});S.open.mm=1;save();rVegas();const ni=$('v-vegas').querySelector(`[data-mm="${S.mm.riv.length-1}"][data-k="n"]`);if(ni){ni.scrollIntoView({block:'center'});ni.focus()}return}
   if(t.dataset.mmdel!=null){const k=+t.dataset.mmdel;if(mmArm!==k){mmArm=k;t.textContent='¿Seguro?';setTimeout(()=>{mmArm=-1;if(t.isConnected)t.textContent='Quitar'},4000);return}mmArm=-1;S.mm.riv.splice(k,1);save();rVegas()}});
 $('v-vegas').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('[data-sec]');if(d){S.open[d.dataset.sec]=d.open?1:0;save()}},true);
 $('v-vegas').addEventListener('click',e=>{
@@ -736,7 +767,7 @@ P.addEventListener('click',e=>{
   const t=e.target;if(t.id==='go'){show('card');return}
   if(t.id!=='reset')return;
   if(!armed){armed=true;t.textContent='¿Seguro? Toca otra vez para borrar';setTimeout(()=>{armed=false;if(t.isConnected)t.textContent='Borrar y empezar ronda nueva'},4000);return}
-  armed=false;S.roundId=null;S.roundDate=null;S.savedHash=null;S.savedAt=null;S.paid={};Object.assign(S.mm.me,mmScores());S.mm.riv.forEach(r=>{Object.assign(r,mmScores());r.paid=false});S.scores=blank();S.rb=rbBlank();S.press=pBlank();S.cul=Array(18).fill(null);S.hole=0;save();show('card');
+  armed=false;S.roundId=null;S.roundDate=null;S.savedHash=null;S.savedAt=null;S.paid={};Object.assign(S.mm.me,mmScores());S.mm.riv.forEach(r=>{Object.assign(r,mmScores());r.paid=false});S.scores=blank();S.locked=Array(18).fill(false);S.rb=rbBlank();S.press=pBlank();S.cul=Array(18).fill(null);S.hole=0;save();show('card');
 });
 
 const C=$('v-course');
