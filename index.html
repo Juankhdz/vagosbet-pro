@@ -102,6 +102,9 @@ header p{margin:2px 0 0;color:#cfe8da;font-size:15px}
 #hDelSel{height:40px;width:auto;max-width:60%;font-size:14px}
 .mmtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;border-top:1px solid var(--line);margin-top:10px;padding-top:4px}.mmtop .btn{margin-top:4px}
 .mmc{border-top:1px solid var(--line);padding:12px 0;margin-top:8px}.mmc.me{border-top:0;margin-top:0}
+.mmc>summary{display:flex;justify-content:space-between;align-items:center;gap:4px 10px;min-height:44px;cursor:pointer;list-style:none}.mmc>summary::-webkit-details-marker{display:none}
+.mmc>summary h3{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mmc>summary h3::before{content:"▸ ";color:var(--mute)}.mmc[open]>summary h3::before{content:"▾ "}
+.mmc>summary .mms{font-size:15px;text-align:right;white-space:nowrap}.mmdel{display:block;margin:10px 0 0 auto}
 .mmg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.mmg label{font-size:13px;font-weight:600;color:var(--mute)}.mmg input{margin-top:3px;padding:0 8px;color:var(--ink);font-weight:500}.mmg .w2{grid-column:span 2}
 .mmt td:nth-child(n+2),.mmt th:nth-child(n+2){text-align:center}.mmt td:last-child{font-weight:600}
 .cr{padding:10px 0;border-bottom:1px solid var(--line)}.cr:last-child{border-bottom:0}
@@ -303,6 +306,7 @@ const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
 const teeOpts=()=>CC().tees.map(t=>`<option value="${esc(t.id)}" ${t.id===TE().id?'selected':''}>${esc(t.name||'Sin nombre')}</option>`).join('');
 const teeInfo=()=>{const t=TE(),y=sum(t.yds);return [y?y.toLocaleString('es-CO')+' yardas':'',t.cr?'patrón '+t.cr:'',t.si?'ventajas propias de esta salida':''].filter(Boolean).join(' · ')||'Sin yardas cargadas'};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('mmc')&&d.dataset.mmk!=null){const r=S.mm.riv[+d.dataset.mmk];if(r&&r.fold!==!d.open){r.fold=!d.open;save()}}},true);
 const cNote=()=>{const b=CAMPOS.find(x=>x.id===CC().id);return b&&/^Verificar/.test(b.note)?`<div class="warn">${esc(b.note)}</div>`:''};
 const courseOpts=()=>S.courses.map(c=>`<option value="${esc(c.id)}" ${c.id===CC().id?'selected':''}>${esc(c.name||'Sin nombre')}</option>`).join('');
 
@@ -550,14 +554,17 @@ function mmHTML(){
   <div class="mmc me"><h3>Tú${S.me>=0?' · '+esc(nm(S.me)):''}</h3>
   ${lk?`<p class="small" style="margin:6px 0 0">Tomados de la tarjeta: handicap ${esc(M.h||0)} · 1ra ${M.g1===''?'–':M.g1} · 2da ${M.g2===''?'–':M.g2} · putts ${M.pt===''?'–':M.pt} · H9 ${M.h9===''?'–':M.h9} · H18 ${M.h18===''?'–':M.h18}</p><p class="mute small" style="margin:4px 0 0">Cada vuelta cuenta cuando sus 9 hoyos están completos en la tarjeta.</p>`:`<p class="mute small" style="margin:6px 0 0">${S.me>=0?'Cuando anotes tus golpes en la Tarjeta se toman de allá; mientras tanto puedes escribirlos aquí.':'Escribe tus golpes gross.'}</p>${mmFields('me',me,'')}`}</div>`;
   if(S.mm.riv.length)html+=`<div class="mmtop"><span class="small"><b>${S.mm.riv.length}</b> ${S.mm.riv.length===1?'jugador':'jugadores'} en tu lista</span><button class="btn ghost" data-mmadd>+ Agregar jugador</button></div>`;
-  S.mm.riv.forEach((r,k)=>{html+=`<div class="mmc"><div class="ch"><h3>${esc(rname(r,k))}</h3><button class="lnk" data-mmdel="${k}">Quitar</button></div>
+  S.mm.riv.forEach((r,k)=>{html+=`<details class="mmc" data-mmk="${k}" ${r.fold?'':'open'}><summary><h3>${esc(rname(r,k))}</h3><span class="mms" id="mms${k}">${mmSum(r)}</span></summary>
   ${mmFields(k,r,`<label class="w2">Nombre<input data-mm="${k}" data-k="n" value="${esc(r.n)}" autocomplete="off" placeholder="Jugador ${k+1}"></label><label>Valor punto<input type="number" inputmode="numeric" step="1000" data-mm="${k}" data-k="val" value="${esc(r.val)}"></label>`)}
-  <div id="mmr${k}">${mmResHTML(r,k)}</div><div id="mmp${k}">${mmPaidBtn(r,k)}</div></div>`});
+  <div id="mmr${k}">${mmResHTML(r,k)}</div><div id="mmp${k}">${mmPaidBtn(r,k)}</div><button class="lnk mmdel" data-mmdel="${k}">Eliminar de la lista</button></details>`});
   html+=`<button class="btn" id="mmAdd">+ Agregar jugador</button><p class="foot" id="mmTot">${mmTotText()}</p>`;
   return sec('mm','Mano a mano',S.mm.riv.length?sgm(mmTotal()):'Sin jugadores',html);
 }
+// Línea de resumen de cada rival (se ve aunque el detalle esté colapsado)
+const mmSum=r=>{const R=mmRes(r);if(!R.res.some(c=>c.p!=null))return '<span class="mute">Faltan resultados</span>';
+  const n=Math.abs(R.pts);return `${R.pts===0?'A mano':`${R.pts>0?'Ganas':'Pierdes'} ${n} ${n===1?'pt':'pts'}`} · <b class="${R.amt>0?'tpos':R.amt<0?'tneg':''}">${sgm(R.amt)}</b>${r.paid&&R.amt?' ✓':''}`};
 const mmTotText=()=>S.mm.riv.length?`Total mano a mano: ${sgm(mmTotal())}`:'Agrega los jugadores con los que apuestas.';
-function mmRefresh(){grandRefresh();S.mm.riv.forEach((r,k)=>{const el=$('mmr'+k);if(el)el.innerHTML=mmResHTML(r,k);const pb=$('mmp'+k);if(pb)pb.innerHTML=mmPaidBtn(r,k)});const t=$('mmTot');if(t)t.innerHTML=mmTotText();const h=document.querySelector('[data-sec="mm"] .sh');if(h)h.innerHTML=S.mm.riv.length?sgm(mmTotal()):'Sin jugadores'}
+function mmRefresh(){grandRefresh();S.mm.riv.forEach((r,k)=>{const el=$('mmr'+k);if(el)el.innerHTML=mmResHTML(r,k);const ms=$('mms'+k);if(ms)ms.innerHTML=mmSum(r);const pb=$('mmp'+k);if(pb)pb.innerHTML=mmPaidBtn(r,k)});const t=$('mmTot');if(t)t.innerHTML=mmTotText();const h=document.querySelector('[data-sec="mm"] .sh');if(h)h.innerHTML=S.mm.riv.length?sgm(mmTotal()):'Sin jugadores'}
 // Gran total: lo mío en el grupo (Vegas + Robin + Culebra del jugador marcado como "Yo") + mi mano a mano
 function grandHTML(){
   const i=S.me>=0?S.me:0,vg=totals()[i],rb=rtotals()[i],cu=ctotals()[i],mm=mmTotal();
@@ -722,8 +729,8 @@ $('v-vegas').addEventListener('change',e=>{if(e.target.dataset.mmsrc!=null){S.mm
 let mmArm=-1;
 $('v-vegas').addEventListener('click',e=>{const t=e.target;
   if(t.dataset.mmpaid!=null){const r=S.mm.riv[+t.dataset.mmpaid];r.paid=!r.paid;save();mmRefresh();return}
-  if(t.id==='mmAdd'||t.dataset.mmadd!=null){S.mm.riv.push({n:'',h:'',val:+S.cfg.val||2000,...mmScores()});S.open.mm=1;save();rVegas();const ni=$('v-vegas').querySelector(`[data-mm="${S.mm.riv.length-1}"][data-k="n"]`);if(ni){ni.scrollIntoView({block:'center'});ni.focus()}return}
-  if(t.dataset.mmdel!=null){const k=+t.dataset.mmdel;if(mmArm!==k){mmArm=k;t.textContent='¿Seguro?';setTimeout(()=>{mmArm=-1;if(t.isConnected)t.textContent='Quitar'},4000);return}mmArm=-1;S.mm.riv.splice(k,1);save();rVegas()}});
+  if(t.id==='mmAdd'||t.dataset.mmadd!=null){S.mm.riv.push({n:'',h:'',val:20000,...mmScores()});S.open.mm=1;save();rVegas();const ni=$('v-vegas').querySelector(`[data-mm="${S.mm.riv.length-1}"][data-k="n"]`);if(ni){ni.scrollIntoView({block:'center'});ni.focus()}return}
+  if(t.dataset.mmdel!=null){const k=+t.dataset.mmdel;if(mmArm!==k){mmArm=k;t.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{mmArm=-1;if(t.isConnected)t.textContent='Eliminar de la lista'},4000);return}mmArm=-1;S.mm.riv.splice(k,1);save();rVegas()}});
 $('v-vegas').addEventListener('toggle',e=>{const d=e.target.closest&&e.target.closest('[data-sec]');if(d){S.open[d.dataset.sec]=d.open?1:0;save()}},true);
 $('v-vegas').addEventListener('click',e=>{
   if(e.target.id!=='copy')return;
